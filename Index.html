@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTGlzdGEgZGUgQ29tcHJhcyIsInNob3J0X25hbWUiOiJDb21wcmFzIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMwZjE3MmEiLCJ0aGVtZV9jb2xvciI6IiMwZjE3MmEiLCJpY29ucyI6W3sic3JjIjoiZGF0YTppbWFnZS9zdmcreG1sLCUzQ3N2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJyUzRSUzQ3RleHQgeT0nLjllbScgZm9udC1zaXplPSc5MCclM0UlRjAlOUYlOUIlOTIlM0MvdGV4dCUzRSUzQy9zdmclM0UiLCJzaXplcyI6IjUxMng1MTIiLCJ0eXBlIjoiaW1hZ2Uvc3ZnK3htbCJ9XX0=" />
+    <title>Lista de Compras</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body{
+            font-family: -apple-system, system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; font-size: 2rem; margin-bottom: 16px; }
+        
+        .stats { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+        .stat-card { background: rgba(30, 41, 59, 0.5); padding: 12px 16px; border-radius: 12px; text-align: center; }
+        .stat-number { color: #22d3ee; font-weight: bold; font-size: 1.5rem; }
+        .stat-label { color: #94a3b8; font-size: 0.75rem; }
+        
+        .section { background: rgba(30, 41, 59, 0.5); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid rgba(100, 116, 139, 0.5); }
+        .section-title { color: #22d3ee; font-weight: bold; margin-bottom: 12px; font-size: 1.1rem; }
+        
+        .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+        input, select { background: #334155; border: 1px solid #475569; color: white; padding: 10px 12px; border-radius: 8px; font-size: 1rem; }
+        input { flex: 1; }
+        select { width: 100%; }
+        
+        .btn { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        .btn-primary { background: linear-gradient(135deg, #22d3ee, #3b82f6); color: white; }
+        .emoji-btn { width: 48px; height: 48px; background: #334155; border-radius: 8px; font-size: 1.5rem; border: none; cursor: pointer; }
+        
+        .category { margin-bottom: 16px; }
+        .category-header { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(30, 41, 59, 0.5); border-radius: 12px; margin-bottom: 8px; }
+        .category-icon { font-size: 2.5rem; }
+        .category-title { font-weight: bold; font-size: 1.2rem; flex: 1; background: linear-gradient(135deg, #ef4444, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .category-count { background: #22d3ee; color: #0f172a; padding: 4px 12px; border-radius: 16px; font-weight: bold; }
+        
+        .items { display: grid; gap: 8px; margin-left: 8px; }
+        .item { background: rgba(30, 41, 59, 0.5); padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; border: 2px solid transparent; }
+        .item.to-buy { border-color: #f97316; background: rgba(249, 115, 22, 0.1); }
+        .item.bought { border-color: #10b981; background: rgba(16, 185, 129, 0.1); }
+        .item-text { font-size: 1.1rem; }
+        
+        .item-actions { display: flex; gap: 8px; }
+        .action-btn { width: 48px; height: 48px; background: #334155; border: none; border-radius: 8px; font-size: 1.3rem; cursor: pointer; }
+        .action-btn:hover { transform: translateY(-2px); }
+        
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+        .modal.active { display: flex; }
+        .modal-content { background: #1e293b; padding: 16px; border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .modal-title { color: #22d3ee; font-weight: bold; font-size: 1.3rem; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .tab { padding: 8px 12px; background: transparent; border: 1px solid #475569; border-radius: 8px; cursor: pointer; color: #94a3b8; }
+        .tab.active { background: #22d3ee; color: white; border-color: #22d3ee; }
+        
+        .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+        .emoji-cell { font-size: 2.5rem; padding: 12px; text-align: center; border-radius: 8px; cursor: pointer; }
+        .emoji-cell:hover { background: rgba(255,255,255,0.1); }
+        
+        @media (max-width: 640px) {
+            .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+            .emoji-cell { font-size: 3rem; padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 Lista de Compras</h1>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalItems">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="toBuyCount">0</div>
+                <div class="stat-label">P/ Comprar</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="boughtCount">0</div>
+                <div class="stat-label">Comprados</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">➕ Adicionar Item</div>
+            <div class="input-row">
+                <input type="text" id="newItem" placeholder="Novo item..." />
+                <button class="emoji-btn" onclick="openPicker('item')">😀</button>
+                <button class="btn btn-primary" onclick="addItem()">Adicionar</button>
+            </div>
+            <select id="categorySelect"></select>
+        </div>
+
+        <div class="section">
+            <div class="section-title">🏷️ Nova Categoria</div>
+            <div class="input-row">
+                <input type="text" id="newCatName" placeholder="Nome da categoria..." />
+                <input type="text" id="newCatEmoji" placeholder="📦" maxlength="4" style="width: 80px; text-align: center; font-size: 1.5rem;" />
+                <button class="emoji-btn" onclick="openPicker('category')">😀</button>
+            </div>
+            <button class="btn btn-primary" onclick="addCategory()" style="width: 100%;">Criar Categoria</button>
+        </div>
+
+        <div id="categoriesContainer"></div>
+    </div>
+
+    <div class="modal" id="emojiModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Escolher Emoji</div>
+                <button class="btn" onclick="closePicker()">Fechar</button>
+            </div>
+            <div class="tabs" id="emojiTabs"></div>
+            <div class="emoji-grid" id="emojiGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        const emojiCategories = {
+            "Todos": ['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🥛','☕','🍵','🧃','🥤','🍺','💄','💅','🧴','🧹','🧺','🧽','🚗','🚕','🐶','🐱','🐭','😂','🤣','🎁','🛍️','📦','🧂','🥫'],
+            "Comida": ['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🍞','🥖','🥐','🧀','🥚','🍳','🍝','🍜'],
+            "Bebidas": ['🥛','☕','🍵','🧃','🥤','🍺','🍻','🍷','🥂','🍸','🍹'],
+            "Casa": ['🧹','🧺','🧽','🧻','🪣','📦','🛋️','🪑'],
+            "Outros": ['🚗','🚕','💄','💅','🐶','🐱','😂','🤣','🎁','🛍️']
+        };
+
+        let categories = {
+            mercearia: ["Arroz", "Feijão", "Açúcar"],
+            bebidas: ["Água", "Sumos", "Vinho"],
+            sobremesas: ["Bolacha", "Chocolate"],
+            limpeza: ["Detergente", "Lixívia"]
+        };
+
+        let categoryNames = {
+            mercearia: 'Mercearia',
+            bebidas: 'Bebidas',
+            sobremesas: 'Sobremesas',
+            limpeza: 'Limpeza'
+        };
+
+        let categoryIcons = {
+            mercearia: '🌾',
+            bebidas: '🥤',
+            sobremesas: '🍰',
+            limpeza: '🧹'
+        };
+
+        let productStates = {};
+        let currentTab = 'Todos';
+        let pickerTarget = null;
+
+        function init() {
+            const saved = localStorage.getItem('shoppingData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                categories = data.categories || categories;
+                productStates = data.productStates || {};
+                categoryNames = data.categoryNames || categoryNames;
+                categoryIcons = data.categoryIcons || categoryIcons;
+            }
+            render();
+        }
+
+        function save() {
+            localStorage.setItem('shoppingData', JSON.stringify({
+                categories, productStates, categoryNames, categoryIcons
+            }));
+        }
+
+        function render() {
+            updateStats();
+            updateCategorySelect();
+            renderCategories();
+        }
+
+        function updateStats() {
+            let total = 0, toBuy = 0, bought = 0;
+            Object.values(categories).forEach(arr => total += arr.length);
+            Object.values(productStates).forEach(s => {
+                if (s.toBuy) toBuy++;
+                if (s.bought) bought++;
+            });
+            document.getElementById('totalItems').textContent = total;
+            document.getElementById('toBuyCount').textContent = toBuy;
+            document.getElementById('boughtCount').textContent = bought;
+        }
+
+        function updateCategorySelect() {
+            const select = document.getElementById('categorySelect');
+            select.innerHTML = '';
+            Object.keys(categories).forEach(id => {
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = `${categoryIcons[id]} ${categoryNames[id]}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoriesContainer');
+            container.innerHTML = '';
+            
+            Object.entries(categories).forEach(([catId, items]) => {
+                if (items.length === 0) return;
+                
+                const catDiv = document.createElement('div');
+                catDiv.className = 'category';
+                
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.innerHTML = `
+                    <div class="category-icon">${categoryIcons[catId]}</div>
+                    <div class="category-title">${categoryNames[catId]}</div>
+                    <div class="category-count">${items.length}</div>
+                `;
+                catDiv.appendChild(header);
+                
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'items';
+                
+                items.forEach((item, idx) => {
+                    const itemId = `${catId}-${idx}`;
+                    const state = productStates[itemId] || {};
+                    
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'item';
+                    if (state.toBuy) itemDiv.classList.add('to-buy');
+                    if (state.bought) itemDiv.classList.add('bought');
+                    
+                    itemDiv.innerHTML = `
+                        <div class="item-text">${item}</div>
+                        <div class="item-actions">
+                            <button class="action-btn" onclick="toggleToBuy('${itemId}')">🛒</button>
+                            <button class="action-btn" onclick="toggleBought('${itemId}')">✓</button>
+                            <button class="action-btn" onclick="deleteItem('${catId}', ${idx})">🗑️</button>
+                        </div>
+                    `;
+                    itemsDiv.appendChild(itemDiv);
+                });
+                
+                catDiv.appendChild(itemsDiv);
+                container.appendChild(catDiv);
+            });
+        }
+
+        function addItem() {
+            const input = document.getElementById('newItem');
+            const val = input.value.trim();
+            const catId = document.getElementById('categorySelect').value;
+            
+            if (!val) return alert('Escreve o nome do item!');
+            
+            categories[catId].push(val);
+            input.value = '';
+            save();
+            render();
+        }
+
+        function addCategory() {
+            const name = document.getElementById('newCatName').value.trim();
+            const emoji = document.getElementById('newCatEmoji').value.trim() || '📦';
+            
+            if (!name) return alert('Insere um nome para a categoria!');
+            
+            const catId = name.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+            if (categories[catId]) return alert('Essa categoria já existe!');
+            
+            categories[catId] = [];
+            categoryNames[catId] = name;
+            categoryIcons[catId] = emoji;
+            
+            document.getElementById('newCatName').value = '';
+            document.getElementById('newCatEmoji').value = '';
+            
+            save();
+            render();
+        }
+
+        function toggleToBuy(itemId) {
+            if (!productStates[itemId]) productStates[itemId] = { toBuy: false, bought: false };
+            productStates[itemId].toBuy = !productStates[itemId].toBuy;
+            if (productStates[itemId].toBuy) productStates[itemId].bought = false;
+            save();
+            render();
+        }
+
+        function toggleBought(itemId) {
+            if (!productStates[itemId]) productStates[itemId] = { toBuy: false, bought: false };
+            productStates[itemId].bought = !productStates[itemId].bought;
+            if (productStates[itemId].bought) productStates[itemId].toBuy = false;
+            save();
+            render();
+        }
+
+        function deleteItem(catId, idx) {
+            categories[catId].splice(idx, 1);
+            save();
+            render();
+        }
+
+        function openPicker(target) {
+            pickerTarget = target;
+            currentTab = 'Todos';
+            document.getElementById('emojiModal').classList.add('active');
+            renderTabs();
+            renderEmojis();
+        }
+
+        function closePicker() {
+            document.getElementById('emojiModal').classList.remove('active');
+            pickerTarget = null;
+        }
+
+        function renderTabs() {
+            const tabs = document.getElementById('emojiTabs');
+            tabs.innerHTML = '';
+            Object.keys(emojiCategories).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'tab' + (key === currentTab ? ' active' : '');
+                btn.textContent = key;
+                btn.onclick = () => { currentTab = key; renderTabs(); renderEmojis(); };
+                tabs.appendChild(btn);
+            });
+        }
+
+        function renderEmojis() {
+            const grid = document.getElementById('emojiGrid');
+            grid.innerHTML = '';
+            emojiCategories[currentTab].forEach(emoji => {
+                const cell = document.createElement('div');
+                cell.className = 'emoji-cell';
+                cell.textContent = emoji;
+                cell.onclick = () => selectEmoji(emoji);
+                grid.appendChild(cell);
+            });
+        }
+
+        function selectEmoji(emoji) {
+            if (pickerTarget === 'item') {
+                const input = document.getElementById('newItem');
+                const cleaned = input.value.replace(/^[\p{Emoji}\p{Extended_Pictographic}]+\s*/u, '').trim();
+                input.value = emoji + ' ' + cleaned;
+            } else if (pickerTarget === 'category') {
+                document.getElementById('newCatEmoji').value = emoji;
+            }
+            closePicker();
+        }
+
+        init();
+    </script>
+</body>
+</html>
